@@ -1,0 +1,27 @@
+<resources>
+ <color name="widget_ink">#253754</color>
+ <color name="echo_accent">#1163DA</color>
+ <color name="glass_top">#DBFFFFFF</color>
+ <color name="glass_bottom">#BCE4EEFC</color>
+ <color name="rim">#DEFFFFFF</color>
+ <style name="EchoTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:windowBackground">#EAF1FF</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:forceDarkAllowed">false</item>
+  <item name="android:colorAccent">@color/echo_accent</item>
+  <item name="android:windowAnimationStyle">@style/EchoFade</item>
+ </style>
+ <style name="OverlayEditor" parent="EchoTheme">
+  <item name="android:windowIsTranslucent">true</item>
+  <item name="android:windowBackground">@android:color/transparent</item>
+  <item name="android:backgroundDimEnabled">false</item>
+  <item name="android:windowNoTitle">true</item>
+ </style>
+ <style name="EchoFade" parent="@android:style/Animation.Activity">
+  <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
+  <item name="android:activityCloseExitAnimation">@android:anim/fade_out</item>
+  <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
+  <item name="android:windowExitAnimation">@android:anim/fade_out</item>
+ </style>
+</resources>

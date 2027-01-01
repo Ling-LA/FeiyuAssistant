@@ -1,0 +1,48 @@
+name: Android build
+on:
+  workflow_dispatch:
+    inputs:
+      without_fish_voice:
+        type: boolean
+        description: 不包含大肥鱼录音
+        default: false
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test routing and background tasks
+        run: |
+          .\v2\test\verify.ps1
+          node .\v2\test\worker.mjs
+      - name: Prepare Android SDK
+        run: |
+          $sdk = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.bat'
+          & $sdk 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Restore verified models and runtime
+        run: python prepare.py
+      - name: Compile and verify using a temporary runner key
+        env:
+          OMIT_VOICE: ${{ inputs.without_fish_voice }}
+        run: |
+          .\v2\build.ps1 -WithoutFishVoice:($env:OMIT_VOICE -eq 'true')

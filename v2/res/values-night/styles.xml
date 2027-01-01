@@ -1,0 +1,22 @@
+<resources>
+ <color name="widget_ink">#F0F4FF</color>
+ <color name="echo_accent">#9FCBFF</color>
+ <color name="glass_top">#E22A3650</color>
+ <color name="glass_bottom">#D6192439</color>
+ <color name="rim">#57EDF5FF</color>
+ <style name="EchoTheme" parent="@android:style/Theme.Material.NoActionBar">
+  <item name="android:windowBackground">#101929</item>
+  <item name="android:windowLightStatusBar">false</item>
+  <item name="android:windowLightNavigationBar">false</item>
+  <item name="android:forceDarkAllowed">false</item>
+  <item name="android:colorAccent">@color/echo_accent</item>
+  <item name="android:windowAnimationStyle">@style/EchoFade</item>
+ </style>
+ <style name="OverlayEditor" parent="EchoTheme">
+  <item name="android:windowIsTranslucent">true</item>
+  <item name="android:windowBackground">@android:color/transparent</item>
+  <item name="android:backgroundDimEnabled">false</item>
+  <item name="android:windowNoTitle">true</item>
+ </style>
+ 
+</resources>

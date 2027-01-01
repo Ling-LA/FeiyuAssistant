@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pcm binary
+*.pptx binary
+*.so binary
+*.jar binary
+*.png binary
