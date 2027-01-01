@@ -32,7 +32,7 @@ final class Phone {
     }
     String run(String name,JSONObject p,boolean confirmed)throws Exception{
         String a=p.optString("action","list");
-        if(name.equals("echo_status"))return "肥鱼助手 2.10.1 · 本机 MCP 在线 · "+(h.mic!=null?"语音已开启":"语音已暂停")+" · "+time();
+        if(name.equals("echo_status"))return "肥鱼助手 "+AppVersion.NAME+" · 本机 MCP 在线 · "+(h.mic!=null?"语音已开启":"语音已暂停")+" · "+time();
         if(name.equals("echo_clock"))return time()+" "+ZoneId.systemDefault();
         if(!unlocked(h))throw new Problem("请解锁后重试。");
         if(confirmed&&name.equals("local_home"))return HomeExtra.run(h,p,true);

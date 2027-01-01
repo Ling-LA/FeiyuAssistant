@@ -63,7 +63,7 @@ final class Mcp implements Runnable {
               case "initialize":
                 String v=p.optString("protocolVersion","");
                 if(!v.matches("2025-(03-26|06-18|11-25)"))v="2025-06-18";
-                r.put("result",new JSONObject().put("protocolVersion",v).put("serverInfo",Phone.obj("name","echo-phone","title","肥鱼助手","version","2.10.1"))
+                r.put("result",new JSONObject().put("protocolVersion",v).put("serverInfo",Phone.obj("name","echo-phone","title","肥鱼助手","version",AppVersion.NAME))
                     .put("capabilities",new JSONObject().put("tools",new JSONObject())));note("MCP_INIT","已收到 MCP 握手");break;
               case "tools/list":
                 r.put("result",new JSONObject().put("tools",tools()));listed=true;note("MCP_LIST","客户端已发现 8 项工具");break;

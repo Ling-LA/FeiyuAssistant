@@ -11,6 +11,10 @@ node .\v2\test\worker.mjs
 
 构建脚本优先使用 ANDROID_HOME 及 ANDROID_SDK_ROOT，默认 SDK 路径为 C:\Android\Sdk。安装包位于 stage\v77-default\EchoCheck.apk。首次构建会在 stage 生成本地测试签名。请妥善保管密钥，不同签名不能互相覆盖安装。通用版加上 `-WithoutFishVoice` 即可排除两段录音，输出在 stage\v77-generic。
 
+## 分发与更新
+
+日常安装请使用 [GitHub Releases](https://github.com/Ling-LA/FeiyuAssistant/releases/latest) 中的 APK。发布版的签名独立于本地测试签名。更新流程见[自动发布](../README.md#自动发布)。
+
 ## 2.10.1 顶部答复
 
 任务摘要和展开详情使用同一套 Glass 浮窗样式，跟随系统主题和亮度。系统支持窗口模糊时启用模糊，受限时使用更高不透明度的底色。

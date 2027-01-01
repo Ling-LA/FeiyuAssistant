@@ -399,7 +399,7 @@ public final class Dashboard extends Activity {
         logs=tx(logPanel,"",13,GRAY,false,5);
         btn(p,"停止唤醒和 MCP 服务",BG,RED,v->{cancel();stopService(new Intent(this,Hub.class));});
         tx(usage,"允许截屏和录屏，分享前请检查画面中的对话与个人信息。",13,GRAY,false,6);
-        tx(page,"肥鱼助手   2.10.1",13,GRAY,false,18).setGravity(Gravity.CENTER);
+        tx(page,"肥鱼助手   "+AppVersion.NAME,13,GRAY,false,18).setGravity(Gravity.CENTER);
     }
     void modelPage(){
         LinearLayout p=box(page,PAPER,2);

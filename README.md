@@ -2,7 +2,11 @@
 
 为 Android 手机开发的中文语音助手。说「肥鱼肥鱼」即可唤醒，也能从桌面搜索栏或系统助理入口打字提问。语音唤醒可以朗读答复，按键和文字入口默认静音。
 
-**2.10.1** · Android 11+ · arm64-v8a · 主要测试设备为小米 15 Pro
+[**下载最新版 APK**](https://github.com/Ling-LA/FeiyuAssistant/releases/latest/download/FeiyuAssistant-arm64-v8a.apk) · [版本记录](https://github.com/Ling-LA/FeiyuAssistant/releases) · [SHA-256 校验文件](https://github.com/Ling-LA/FeiyuAssistant/releases/latest/download/FeiyuAssistant-arm64-v8a.apk.sha256)
+
+适用于 Android 11 及以上的 arm64-v8a 手机，主要测试设备为小米 15 Pro。安装包内含离线模型和「大肥鱼」音色，建议使用 Wi-Fi 下载。下载后打开 APK 安装，在「模型」填写自己的接口与密钥。
+
+后续公开版使用同一发布签名，可直接覆盖更新。自行编译的版本和个人版本可能使用不同签名。如果手机提示签名冲突，请先备份配置，避免卸载造成数据丢失。
 
 ## 可以怎么用
 
@@ -30,7 +34,7 @@ node .\v2\test\worker.mjs
 .\v2\build.ps1
 ```
 
-首次运行准备脚本下载约 500 MB 的依赖，逐个校验 SHA-256 后还原模型与运行库。已下载文件缓存在 `.cache/`。之后可用 `python prepare.py --offline` 离线还原。可在 [Actions](../../actions/workflows/build.yml) 手动运行编译检查。
+首次运行准备脚本下载约 500 MB 的依赖，逐个校验 SHA-256 后还原模型与运行库。已下载文件缓存在 `.cache/`。之后可用 `python prepare.py --offline` 离线还原。可在 [Actions](https://github.com/Ling-LA/FeiyuAssistant/actions/workflows/build.yml) 手动运行编译检查。
 
 | 版本 | 构建命令 | 本地输出 |
 | --- | --- | --- |
@@ -40,6 +44,15 @@ node .\v2\test\worker.mjs
 默认版使用 [ref.pcm](v2/assets/fish/ref.pcm) 作为音色参考，[wake.pcm](v2/assets/fish/wake.pcm) 用于唤醒回应。两份文件均为 24 kHz、单声道、16 位小端 PCM。两个版本都可在「音色」页导入有权使用的音频。
 
 首次编译会在本地生成测试签名。保留 `stage/test.jks` 可继续覆盖自己编译的版本。请自行保管正式签名，不要把密钥、生成的配对文件或个人配置提交到仓库。
+
+## 自动发布
+
+维护者在 [AndroidManifest.xml](v2/AndroidManifest.xml) 中同时递增 `versionName` 和 `versionCode`，随代码推送到 `main`。例如，2.10.1（77）的下一版可用 2.10.2（78）。应用内显示的版本号也来自这份清单。
+
+- 首次发布或版本升高时，Actions 依次执行测试、编译、签名和验证。工作流将 APK 和校验文件上传到草稿，核对远端文件摘要后再公开，并生成对应的版本标签。
+- 版本未变时只检查构建。任一版本号倒退，或只修改其中一项，发布检查会报错。已发布文件不会被覆盖。
+- 也可在 Actions 中手动运行。默认只检查，勾选「发布尚未上线的新版本」可补发未上线的版本。不含预置录音的构建仅用于检查。
+- 发布签名由 `android-release` 环境管理。[公开证书指纹](.github/scripts/release-cert.sha256) 可与 `apksigner verify --print-certs` 的输出核对。工作流不会使用本机的测试签名。
 
 ## 首次使用
 
