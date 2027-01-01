@@ -1,6 +1,8 @@
 """Publish a stable, versioned Android release only after verifying both assets."""
 import base64
 import hashlib
+import http.client
+import time
 import json
 import os
 import re
@@ -70,9 +72,37 @@ def draft_for(tag, sha, history):
     matches = [r for r in history if r["tag_name"] == tag]
     if not matches:
         return None
-    if len(matches) != 1 or not matches[0]["draft"] or matches[0]["target_commitish"] != sha:
-        raise ValueError("Release already exists or draft belongs to another commit")
-    return matches[0]
+    if len(matches) != 1 or not matches[0]["draft"]:
+        raise ValueError("Refusing to change a published release")
+    draft = matches[0]
+    if draft["target_commitish"] != sha:
+        # An earlier failed run may have created the draft just before a CI fix.
+        if draft.get("author", {}).get("login") != "github-actions[bot]" or draft.get("assets") != [] or draft.get("name") != f"肥鱼助手 {tag[1:]}":
+            raise ValueError("Cannot repurpose another commit's draft")
+    return draft
+
+
+def write_release(endpoint, payload, method):
+    result = subprocess.run(["gh", "api", "--method", method, f"repos/{REPO}/{endpoint}", "--input", "-"],
+                            input=json.dumps(payload).encode("utf-8"), check=True, stdout=subprocess.PIPE)
+    return json.loads(result.stdout)
+
+
+def upload(release_id, path):
+    # Send file bytes only to the fixed GitHub Releases endpoint. Never follow redirects with the token.
+    conn = http.client.HTTPSConnection("uploads.github.com", timeout=600)
+    headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "User-Agent": "Feiyu-Release",
+               "Content-Length": str(path.stat().st_size),
+               "Content-Type": "application/vnd.android.package-archive" if path.suffix == ".apk" else "text/plain"}
+    try:
+        with path.open("rb") as fp:
+            conn.request("POST", f"/repos/{REPO}/releases/{release_id}/assets?name={path.name}", fp, headers)
+        response = conn.getresponse()
+        if response.status != 201:
+            raise RuntimeError(f"Upload failed for {path.name}: HTTP {response.status}")
+        return json.load(response)
+    finally:
+        conn.close()
 
 
 def sha256(path):
@@ -107,25 +137,44 @@ def publish(name, code, history):
         f"[对应源码](https://github.com/{REPO}/tree/{sha}) · "
         f"[使用说明](https://github.com/{REPO}/blob/{sha}/README.md)\n",
         encoding="utf-8")
-    if draft is None:
-        gh("release", "create", tag, "--target", sha, "--draft",
-           "--title", f"肥鱼助手 {name}", "--notes-file", str(notes))
-        draft = draft_for(tag, sha, releases())
-    if not draft:
-        raise RuntimeError("Draft not found")
     expected = {item.name: "sha256:" + sha256(item) for item in (apk, checksum)}
-    if any(a["name"] not in expected for a in draft["assets"]):
+    payload = {"name": f"肥鱼助手 {name}", "tag_name": tag, "target_commitish": sha,
+               "draft": True, "body": notes.read_text(encoding="utf-8")}
+    # Use the response id directly. The release list can lag behind a successful write.
+    if draft is None:
+        draft = write_release("releases", payload, "POST")
+    else:
+        if draft.get("author", {}).get("login") != "github-actions[bot]":
+            raise ValueError("Refusing to change a manually maintained draft")
+        draft = write_release(f"releases/{draft['id']}", payload, "PATCH")
+    release_id = draft["id"]
+    if not draft["draft"] or draft["target_commitish"] != sha or draft["tag_name"] != tag:
+        raise RuntimeError("Unexpected release identity")
+    existing = {a["name"]: a for a in draft["assets"]}
+    if existing.keys() - expected.keys():
         raise ValueError("Draft contains unrelated files")
-    # Only an unpublished draft of this exact commit may be repaired after a failed upload.
-    gh("release", "edit", tag, "--notes-file", str(notes))
-    gh("release", "upload", tag, str(apk), str(checksum), "--clobber")
-    uploaded = api(f"releases/{draft['id']}")
-    actual = {a["name"]: a.get("digest") for a in uploaded["assets"] if a["state"] == "uploaded"}
-    if not uploaded["draft"] or actual != expected:
-        raise ValueError("Remote assets failed integrity checks, leaving release unpublished")
-    gh("release", "edit", tag, "--draft=false", "--latest")
-    live = api(f"releases/tags/{tag}")
-    if live["draft"] or live["id"] != draft["id"]:
+    for item in (apk, checksum):
+        old = existing.get(item.name)
+        if old:
+            if old.get("digest") == expected[item.name] and old["state"] == "uploaded":
+                continue
+            if old["uploader"]["login"] != "github-actions[bot]" or not api(f"releases/{release_id}")["draft"]:
+                raise ValueError("Cannot repair this upload")
+            gh("api", "--method", "DELETE", f"repos/{REPO}/releases/assets/{old['id']}")
+        result = upload(release_id, item)
+        if result["name"] != item.name or result["size"] != item.stat().st_size:
+            raise ValueError("Uploaded file metadata mismatch")
+        print(f"Uploaded {item.name}: {expected[item.name]}", flush=True)
+    for delay in (0, 2, 4, 8, 12, 20):
+        time.sleep(delay)
+        uploaded = api(f"releases/{release_id}")
+        actual = {a["name"]: a.get("digest") for a in uploaded["assets"] if a["state"] == "uploaded"}
+        if uploaded["draft"] and actual == expected and len(uploaded["assets"]) == 2:
+            break
+    else:
+        raise ValueError("Uploaded assets failed integrity checks, leaving release unpublished")
+    live = write_release(f"releases/{release_id}", {"draft": False, "make_latest": "true"}, "PATCH")
+    if live["draft"] or live["id"] != release_id or live["tag_name"] != tag:
         raise RuntimeError("Release publication could not be confirmed")
     print(live["html_url"])
 

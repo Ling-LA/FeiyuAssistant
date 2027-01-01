@@ -26,6 +26,13 @@ class ReleasePolicy(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.check(name, code)
 
+    def test_only_empty_automation_draft_can_follow_ci_fix(self):
+        empty = dict(self.draft, author={"login": "github-actions[bot]"}, assets=[], name="肥鱼助手 2.10.1")
+        self.assertIs(draft_for("v2.10.1", "other", [empty]), empty)
+        for other in (dict(empty, author={"login": "user"}), dict(empty, assets=[{}])):
+            with self.assertRaises(ValueError):
+                draft_for("v2.10.1", "other", [other])
+
     def test_only_resume_own_draft(self):
         self.assertEqual(self.draft, draft_for("v2.10.1", "abc", [self.draft]))
         self.assertIsNone(draft_for("v2.10.2", "abc", [self.draft]))
