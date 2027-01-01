@@ -1,5 +1,6 @@
 /stage/
 /test/classes/
+/test/slides-test.pptx
 /.cache/
 __pycache__/
 *.apk
